@@ -33,9 +33,7 @@ public static class Excel
 
         try
         {
-            var validationMessage = ValidationHandler.Validate(input);
-
-            if (validationMessage != string.Empty) throw new Exception($"Validation failed:\n{validationMessage}");
+            ValidationHandler.Run(input);
             if (!Directory.Exists(input.DestinationDirectory)) Directory.CreateDirectory(input.DestinationDirectory);
 
             string outputPath = Path.Combine(input.DestinationDirectory, input.DestinationFileName);
@@ -62,47 +60,49 @@ public static class Excel
             }
 
             using var workbook = new XLWorkbook();
-            var worksheet = workbook.Worksheets.Add(input.SheetName);
-
-            var configuration = new CsvConfiguration(CultureInfo.InvariantCulture)
+            foreach (var sheetData in input.Sheets)
             {
-                HasHeaderRecord = options.ContainsHeaderRow,
-                Delimiter = input.Delimiter,
-                TrimOptions = options.TrimValues ? TrimOptions.Trim : TrimOptions.None,
-                IgnoreBlankLines = options.SkipEmptyRows,
-                Mode = options.IgnoreQuotes ? CsvMode.NoEscape : CsvMode.RFC4180,
-            };
+                var worksheet = workbook.Worksheets.Add(sheetData.SheetName);
 
-            using StreamReader sr = new StreamReader(input.SourcePath);
-
-            for (var i = 0; i < options.SkipRowsFromTop; i++) _ = sr.ReadLine();
-
-            using var csvReader = new CsvReader(sr, configuration);
-
-            var rowCounter = 0;
-
-            while (csvReader.Read())
-            {
-                rowCounter++;
-
-                for (var index = 0; index < csvReader.ColumnCount; index++)
+                var configuration = new CsvConfiguration(CultureInfo.InvariantCulture)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
+                    HasHeaderRecord = options.ContainsHeaderRow,
+                    Delimiter = sheetData.Delimiter,
+                    TrimOptions = options.TrimValues ? TrimOptions.Trim : TrimOptions.None,
+                    IgnoreBlankLines = options.SkipEmptyRows,
+                    Mode = options.IgnoreQuotes ? CsvMode.NoEscape : CsvMode.RFC4180,
+                };
 
-                    string rawValue = csvReader.GetField(index);
-                    object typedValue = FileHandler.ParseValue(rawValue, configuration.CultureInfo);
-                    worksheet.Cell(rowCounter, index + 1).Value = XLCellValue.FromObject(typedValue);
+                using var reader = new StreamReader(sheetData.SourcePath);
+                for (var i = 0; i < options.SkipRowsFromTop; i++) _ = reader.ReadLine();
+
+                using var csvReader = new CsvReader(reader, configuration);
+                var rowCounter = 0;
+
+                while (csvReader.Read())
+                {
+                    rowCounter++;
+
+                    for (var index = 0; index < csvReader.ColumnCount; index++)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+
+                        string rawValue = csvReader.GetField(index);
+                        object typedValue = FileHandler.ParseValue(rawValue, configuration.CultureInfo);
+                        worksheet.Cell(rowCounter, index + 1).Value = XLCellValue.FromObject(typedValue);
+                    }
                 }
+
+                if (options.ContainsHeaderRow && rowCounter > 0)
+                {
+                    var headerRow = worksheet.Row(1);
+                    headerRow.Style.Font.Bold = true;
+                    worksheet.SheetView.FreezeRows(1);
+                }
+
+                if (options.AdjustColumnsToContents) worksheet.Columns().AdjustToContents();
             }
 
-            if (options.ContainsHeaderRow && rowCounter > 0)
-            {
-                var headerRow = worksheet.Row(1);
-                headerRow.Style.Font.Bold = true;
-                worksheet.SheetView.FreezeRows(1);
-            }
-
-            if (options.AdjustColumnsToContents) worksheet.Columns().AdjustToContents();
             workbook.SaveAs(tempPath);
 
             if (File.Exists(outputPath)) File.Delete(outputPath);

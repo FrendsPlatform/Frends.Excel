@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Threading;
 using ClosedXML.Excel;
 using Frends.Excel.CreateFromCsv.Definitions;
@@ -26,6 +26,29 @@ public class FunctionalTests : TestBase
         Assert.That(result.Success, Is.True);
         Assert.That(File.Exists(ResultFilePath), Is.True, $"File was not created: {ResultFilePath}");
         Assert.That(result.OutputPath, Is.EqualTo(ResultFilePath));
+    }
+
+    [Test]
+    public void ShouldWriteMultipleCsvFilesToSeparateWorksheets()
+    {
+        Input.Sheets =
+        [
+            Input.Sheets[0],
+            new SheetData
+            {
+                SourcePath = Path.Combine(WorkingDirectory, "simple.csv"),
+                SheetName = "second",
+                Delimiter = ";",
+            },
+        ];
+
+        var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
+
+        Assert.That(result.Success, Is.True);
+        using var workbook = new XLWorkbook(ResultFilePath);
+        Assert.That(workbook.Worksheets.Count, Is.EqualTo(2));
+        Assert.That(workbook.Worksheet("data").Cell(2, 1).GetValue<string>(), Is.EqualTo("1"));
+        Assert.That(workbook.Worksheet("second").Cell(2, 1).GetValue<string>(), Is.EqualTo("1"));
     }
 
     [Test]
@@ -79,7 +102,7 @@ public class FunctionalTests : TestBase
     [Test]
     public void ShouldTrimValues()
     {
-        Input.SourcePath = Path.Combine(WorkingDirectory, "values_with_space.csv");
+        Input.Sheets[0].SourcePath = Path.Combine(WorkingDirectory, "values_with_space.csv");
         Options.TrimValues = true;
 
         var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
@@ -92,7 +115,7 @@ public class FunctionalTests : TestBase
     [Test]
     public void ShouldSkipRowsFromTop()
     {
-        Input.SourcePath = Path.Combine(WorkingDirectory, "start_comment.csv");
+        Input.Sheets[0].SourcePath = Path.Combine(WorkingDirectory, "start_comment.csv");
         Options.SkipRowsFromTop = 1;
 
         var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
@@ -105,7 +128,7 @@ public class FunctionalTests : TestBase
     [Test]
     public void ShouldIgnoreQuotes()
     {
-        Input.SourcePath = Path.Combine(WorkingDirectory, "ignored_quotes.csv");
+        Input.Sheets[0].SourcePath = Path.Combine(WorkingDirectory, "ignored_quotes.csv");
         Options.IgnoreQuotes = true;
 
         var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);

@@ -1,4 +1,11 @@
-# Changelog
+﻿# Changelog
+
+## [2.0.0] - 2026-12-11
+
+### Changed
+
+- [Breaking] Replaced the single-sheet CSV inputs with a `Sheets` array.
+  - To upgrade, move the existing `SourcePath`, `SheetName`, and `Delimiter` values into the first `Sheets` entry. Add more entries to create additional worksheets.
 
 ## [1.2.0] - 2026-07-17
 

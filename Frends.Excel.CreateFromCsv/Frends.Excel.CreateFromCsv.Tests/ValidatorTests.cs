@@ -1,5 +1,6 @@
-using System.IO;
+﻿using System.IO;
 using System.Threading;
+using Frends.Excel.CreateFromCsv.Definitions;
 using NUnit.Framework;
 
 namespace Frends.Excel.CreateFromCsv.Tests;
@@ -18,9 +19,15 @@ public class ValidatorTests : TestBase
     [Test]
     public void ValidationsShouldReturnCorrectMessages()
     {
-        Input.SourcePath = "nonExistingFile.csv";
-        Input.SheetName = string.Empty;
-        Input.Delimiter = string.Empty;
+        Input.Sheets =
+        [
+            new SheetData
+            {
+                SourcePath = "nonExistingFile.csv",
+                SheetName = string.Empty,
+                Delimiter = string.Empty,
+            },
+        ];
         Input.DestinationFileName = string.Empty;
         Input.DestinationDirectory = string.Empty;
         Options.ThrowErrorOnFailure = false;
@@ -35,11 +42,22 @@ public class ValidatorTests : TestBase
         Assert.That(result.Error.Message, Contains.Substring("DestinationDirectory is required and cannot be empty."));
     }
 
+    [Test]
+    public void ShouldRequireAtLeastOneSheet()
+    {
+        Input.Sheets = [];
+
+        var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
+
+        Assert.That(result.Success, Is.False);
+        Assert.That(result.Error.Message, Contains.Substring("The field Sheets must be a string or array type with a minimum length of '1'."));
+    }
+
     [TestCase("simple.csv", "result")]
     [TestCase("simple.csv", "result.xlsx")]
     public void ValidateExtensionWithSuccess(string srcName, string dstName)
     {
-        Input.SourcePath = Path.Combine(WorkingDirectory, srcName);
+        Input.Sheets[0].SourcePath = Path.Combine(WorkingDirectory, srcName);
         Input.DestinationFileName = dstName;
 
         var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
@@ -52,7 +70,7 @@ public class ValidatorTests : TestBase
     [TestCase("simple.csv", "result.pdf")]
     public void ValidateExtensionWithFailure(string srcName, string dstName)
     {
-        Input.SourcePath = Path.Combine(WorkingDirectory, srcName);
+        Input.Sheets[0].SourcePath = Path.Combine(WorkingDirectory, srcName);
         Input.DestinationFileName = dstName;
 
         var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);

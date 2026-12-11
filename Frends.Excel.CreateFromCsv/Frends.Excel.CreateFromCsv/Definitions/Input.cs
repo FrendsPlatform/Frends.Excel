@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using Frends.Excel.CreateFromCsv.Attributes;
 using Frends.Excel.CreateFromCsv.Helpers;
 
 namespace Frends.Excel.CreateFromCsv.Definitions;
@@ -10,40 +11,19 @@ namespace Frends.Excel.CreateFromCsv.Definitions;
 public class Input
 {
     /// <summary>
-    /// Path to the .csv file.
+    /// CSV files and worksheet names to include in the workbook. Provide one entry to create a workbook with a single sheet.
     /// </summary>
-    /// <example>C:/workdir/data.csv</example>
-    [DisplayFormat(DataFormatString = "Text")]
-    [DefaultValue("")]
-    [NotEmptyString]
-    [ExistingFilePath]
+    /// <example>[{"SourcePath":"C:/workdir/data.csv","SheetName":"Data","Delimiter":";"}]</example>
     [Required]
-    [ValidExtension(["csv"])]
-    public string SourcePath { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Name of the sheet to write to.
-    /// </summary>
-    /// <example>FirstSheet</example>
-    [DefaultValue("")]
-    [NotEmptyString]
-    public string SheetName { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Delimiter.
-    /// </summary>
-    /// <example>;</example>
-    [DefaultValue(";")]
-    [NotEmptyString]
-    public string Delimiter { get; set; }
+    [MinLength(1)]
+    public SheetData[] Sheets { get; set; } = [];
 
     /// <summary>
     /// Name of the file to write to.
     /// </summary>
     /// <example>MyNewData</example>
     [DefaultValue("")]
-    [NotEmptyString]
-    [Required]
+    [Required(ErrorMessage = "{0} is required and cannot be empty.")]
     [ValidExtension([".xlsx"], true)]
     public string DestinationFileName { get; set; } = string.Empty;
 
@@ -52,6 +32,6 @@ public class Input
     /// </summary>
     /// <example>C:/results</example>
     [DefaultValue("")]
-    [NotEmptyString]
+    [Required(ErrorMessage = "{0} is required and cannot be empty.")]
     public string DestinationDirectory { get; set; } = string.Empty;
 }

@@ -13,7 +13,7 @@ public class ErrorHandlerTest : TestBase
     public void Setup()
     {
         Input = DefaultInput();
-        Input.SourcePath = "C:/invalid path";
+        Input.Sheets[0].SourcePath = "C:/invalid path";
         Options = DefaultOptions();
     }
 
