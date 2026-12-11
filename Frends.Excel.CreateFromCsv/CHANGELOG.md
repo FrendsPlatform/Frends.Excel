@@ -4,8 +4,8 @@
 
 ### Changed
 
-- [Breaking] Replaced the single-sheet CSV inputs with a `Sheets` array.
-  - To upgrade, move the existing `SourcePath`, `SheetName`, and `Delimiter` values into the first `Sheets` entry. Add more entries to create additional worksheets.
+- **[Breaking Change]** Replaced the single-sheet CSV inputs with a `Sheets` array.
+- **[Breaking Change]**  Original exceptions can be now rethrown instead of being wrapped in a generic exception. This allows for more detailed error handling and debugging.
 
 ## [1.2.0] - 2026-07-17
 

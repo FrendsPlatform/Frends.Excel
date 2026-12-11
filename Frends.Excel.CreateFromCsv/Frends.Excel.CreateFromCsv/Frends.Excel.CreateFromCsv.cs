@@ -115,9 +115,11 @@ public static class Excel
         }
         catch (Exception ex)
         {
+            return ex.Handle(options);
+        }
+        finally
+        {
             if (File.Exists(tempPath)) File.Delete(tempPath);
-
-            return ErrorHandler.Handle(ex, options.ThrowErrorOnFailure, options.ErrorMessageOnFailure);
         }
     }
 }
