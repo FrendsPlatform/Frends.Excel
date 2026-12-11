@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.IO;
 
-namespace Frends.Excel.CreateFromCsv.Helpers;
+namespace Frends.Excel.CreateFromCsv.Attributes;
 
 internal class ExistingFilePathAttribute : ValidationAttribute
 {

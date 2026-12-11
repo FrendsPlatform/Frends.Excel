@@ -29,6 +29,29 @@ public class FunctionalTests : TestBase
     }
 
     [Test]
+    public void ShouldWriteMultipleCsvFilesToSeparateWorksheets()
+    {
+        Input.Sheets =
+        [
+            Input.Sheets[0],
+            new SheetData
+            {
+                SourcePath = Path.Combine(WorkingDirectory, "simple.csv"),
+                SheetName = "second",
+                Delimiter = ";",
+            },
+        ];
+
+        var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
+
+        Assert.That(result.Success, Is.True);
+        using var workbook = new XLWorkbook(ResultFilePath);
+        Assert.That(workbook.Worksheets.Count, Is.EqualTo(2));
+        Assert.That(workbook.Worksheet("data").Cell(2, 1).GetValue<string>(), Is.EqualTo("1"));
+        Assert.That(workbook.Worksheet("second").Cell(2, 1).GetValue<string>(), Is.EqualTo("1"));
+    }
+
+    [Test]
     public void ShouldFailWhenFileAlreadyExists()
     {
         Directory.CreateDirectory(DestinationDirectoryPath);
@@ -79,7 +102,7 @@ public class FunctionalTests : TestBase
     [Test]
     public void ShouldTrimValues()
     {
-        Input.SourcePath = Path.Combine(WorkingDirectory, "values_with_space.csv");
+        Input.Sheets[0].SourcePath = Path.Combine(WorkingDirectory, "values_with_space.csv");
         Options.TrimValues = true;
 
         var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
@@ -92,7 +115,7 @@ public class FunctionalTests : TestBase
     [Test]
     public void ShouldSkipRowsFromTop()
     {
-        Input.SourcePath = Path.Combine(WorkingDirectory, "start_comment.csv");
+        Input.Sheets[0].SourcePath = Path.Combine(WorkingDirectory, "start_comment.csv");
         Options.SkipRowsFromTop = 1;
 
         var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
@@ -105,7 +128,7 @@ public class FunctionalTests : TestBase
     [Test]
     public void ShouldIgnoreQuotes()
     {
-        Input.SourcePath = Path.Combine(WorkingDirectory, "ignored_quotes.csv");
+        Input.Sheets[0].SourcePath = Path.Combine(WorkingDirectory, "ignored_quotes.csv");
         Options.IgnoreQuotes = true;
 
         var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
@@ -126,6 +149,21 @@ public class FunctionalTests : TestBase
         var number = cell.GetValue<double>();
         Assert.That(result.Success, Is.True);
         Assert.That(number, Is.EqualTo(25));
+    }
+
+    [Test]
+    public void ShouldSupportMultiCharacterDelimiter()
+    {
+        Directory.CreateDirectory(DestinationDirectoryPath);
+        var sourcePath = Path.Combine(DestinationDirectoryPath, "multi.csv");
+        File.WriteAllText(sourcePath, "id||name\n1||John\n");
+        Input.Sheets[0].SourcePath = sourcePath;
+        Input.Sheets[0].Delimiter = "||";
+
+        var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
+
+        Assert.That(result.Success, Is.True, result.Error?.Message);
+        Assert.That(GetCellValue(ResultFilePath, 2, 2), Is.EqualTo("John"));
     }
 
     [TearDown]

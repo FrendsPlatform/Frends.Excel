@@ -1,11 +1,9 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Threading;
 using ClosedXML.Excel;
-using CsvHelper;
-using CsvHelper.Configuration;
 using Frends.Excel.CreateFromCsv.Definitions;
 using Frends.Excel.CreateFromCsv.Helpers;
 
@@ -33,9 +31,7 @@ public static class Excel
 
         try
         {
-            var validationMessage = ValidationHandler.Validate(input);
-
-            if (validationMessage != string.Empty) throw new Exception($"Validation failed:\n{validationMessage}");
+            ValidationHandler.Run(input);
             if (!Directory.Exists(input.DestinationDirectory)) Directory.CreateDirectory(input.DestinationDirectory);
 
             string outputPath = Path.Combine(input.DestinationDirectory, input.DestinationFileName);
@@ -62,47 +58,37 @@ public static class Excel
             }
 
             using var workbook = new XLWorkbook();
-            var worksheet = workbook.Worksheets.Add(input.SheetName);
-
-            var configuration = new CsvConfiguration(CultureInfo.InvariantCulture)
+            foreach (var sheetData in input.Sheets)
             {
-                HasHeaderRecord = options.ContainsHeaderRow,
-                Delimiter = input.Delimiter,
-                TrimOptions = options.TrimValues ? TrimOptions.Trim : TrimOptions.None,
-                IgnoreBlankLines = options.SkipEmptyRows,
-                Mode = options.IgnoreQuotes ? CsvMode.NoEscape : CsvMode.RFC4180,
-            };
+                var worksheet = workbook.Worksheets.Add(sheetData.SheetName);
 
-            using StreamReader sr = new StreamReader(input.SourcePath);
+                using var csvReader = FileHandler.CreateCsvReader(sheetData, options);
+                var rowCounter = 0;
 
-            for (var i = 0; i < options.SkipRowsFromTop; i++) _ = sr.ReadLine();
-
-            using var csvReader = new CsvReader(sr, configuration);
-
-            var rowCounter = 0;
-
-            while (csvReader.Read())
-            {
-                rowCounter++;
-
-                for (var index = 0; index < csvReader.ColumnCount; index++)
+                while (csvReader.Read())
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
+                    rowCounter++;
 
-                    string rawValue = csvReader.GetField(index);
-                    object typedValue = FileHandler.ParseValue(rawValue, configuration.CultureInfo);
-                    worksheet.Cell(rowCounter, index + 1).Value = XLCellValue.FromObject(typedValue);
+                    for (var index = 0; index < csvReader.FieldCount; index++)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+
+                        string rawValue = csvReader.GetString(index);
+                        object typedValue = FileHandler.ParseValue(rawValue, CultureInfo.InvariantCulture);
+                        worksheet.Cell(rowCounter, index + 1).Value = XLCellValue.FromObject(typedValue);
+                    }
                 }
+
+                if (options.ContainsHeaderRow && rowCounter > 0)
+                {
+                    var headerRow = worksheet.Row(1);
+                    headerRow.Style.Font.Bold = true;
+                    worksheet.SheetView.FreezeRows(1);
+                }
+
+                if (options.AdjustColumnsToContents) worksheet.Columns().AdjustToContents();
             }
 
-            if (options.ContainsHeaderRow && rowCounter > 0)
-            {
-                var headerRow = worksheet.Row(1);
-                headerRow.Style.Font.Bold = true;
-                worksheet.SheetView.FreezeRows(1);
-            }
-
-            if (options.AdjustColumnsToContents) worksheet.Columns().AdjustToContents();
             workbook.SaveAs(tempPath);
 
             if (File.Exists(outputPath)) File.Delete(outputPath);
@@ -115,9 +101,11 @@ public static class Excel
         }
         catch (Exception ex)
         {
+            return ex.Handle(options);
+        }
+        finally
+        {
             if (File.Exists(tempPath)) File.Delete(tempPath);
-
-            return ErrorHandler.Handle(ex, options.ThrowErrorOnFailure, options.ErrorMessageOnFailure);
         }
     }
 }
