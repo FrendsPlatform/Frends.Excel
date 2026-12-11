@@ -10,23 +10,7 @@
       {
         "Version": "2.0.0",
         "Description": "Moved SourcePath, SheetName, and Delimiter into the Sheets array. Move these values into the first Sheets entry when upgrading.",
-        "Migration": [
-          {
-            "Type": "Copy",
-            "Source": "Input.SourcePath",
-            "Target": "Input.Sheets[0].SourcePath"
-          },
-          {
-            "Type": "Copy",
-            "Source": "Input.SheetName",
-            "Target": "Input.Sheets[0].SheetName"
-          },
-          {
-            "Type": "Copy",
-            "Source": "Input.Delimiter",
-            "Target": "Input.Sheets[0].Delimiter"
-          }
-        ]
+        "Migration": []
       }
     ]
   }
