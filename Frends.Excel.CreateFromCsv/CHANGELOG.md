@@ -6,6 +6,8 @@
 
 - **[Breaking Change]** Replaced the single-sheet CSV inputs with a `Sheets` array.
 - **[Breaking Change]**  Original exceptions can be now rethrown instead of being wrapped in a generic exception. This allows for more detailed error handling and debugging.
+- Add .net10 support.
+- Updated CsvHelper (33.1.0 → 34.1.0) and other NuGet package dependencies to the latest versions.
 
 ## [1.2.0] - 2026-07-17
 

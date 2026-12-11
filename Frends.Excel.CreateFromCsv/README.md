@@ -30,8 +30,5 @@ Run the tests
 
 `dotnet pack --configuration Release`
 
-### StyleCop.Analyzers Version
-This project uses StyleCop.Analyzers 1.2.0-beta.556, as recommended by the author, to get the latest fixes and improvements not available in the last stable release.
-
 ### Third-party license information
 This project uses CsvHelper package under the [Apache 2.0 license](./Apache-2.0).

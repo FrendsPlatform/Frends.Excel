@@ -1,6 +1,8 @@
 using System;
 using System.Globalization;
 using System.IO;
+using CsvHelper;
+using Frends.Excel.CreateFromCsv.Definitions;
 
 namespace Frends.Excel.CreateFromCsv.Helpers;
 
@@ -21,6 +23,37 @@ internal static class FileHandler
         }
 
         return result;
+    }
+
+    internal static CsvReader CreateCsvReader(SheetData sheetData, Options options)
+    {
+        // The header is read as a regular record so that it is written to the sheet like any other row.
+        var csvOptions = new CsvReaderOptions
+        {
+            HasHeader = false,
+            TrimWhitespace = options.TrimValues,
+            SkipEmptyLines = options.SkipEmptyRows,
+            SkipLines = options.SkipRowsFromTop,
+            Mode = options.IgnoreQuotes ? CsvMode.NoEscape : CsvMode.Rfc4180,
+        };
+
+        var stream = File.OpenRead(sheetData.SourcePath);
+        try
+        {
+            if (sheetData.Delimiter.Length == 1 && sheetData.Delimiter[0] < 128)
+            {
+                csvOptions = csvOptions with { Separator = sheetData.Delimiter[0] };
+                return CsvReader.Create(stream, csvOptions);
+            }
+
+            // CsvHelper separators are single ASCII characters, so longer ones are mapped by a wrapper stream.
+            return CsvReader.Create(new CsvSeparatorStream(stream, sheetData.Delimiter), csvOptions);
+        }
+        catch
+        {
+            stream.Dispose();
+            throw;
+        }
     }
 
     internal static object ParseValue(string value, CultureInfo culture)

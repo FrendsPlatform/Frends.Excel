@@ -4,8 +4,6 @@ using System.Globalization;
 using System.IO;
 using System.Threading;
 using ClosedXML.Excel;
-using CsvHelper;
-using CsvHelper.Configuration;
 using Frends.Excel.CreateFromCsv.Definitions;
 using Frends.Excel.CreateFromCsv.Helpers;
 
@@ -64,31 +62,19 @@ public static class Excel
             {
                 var worksheet = workbook.Worksheets.Add(sheetData.SheetName);
 
-                var configuration = new CsvConfiguration(CultureInfo.InvariantCulture)
-                {
-                    HasHeaderRecord = options.ContainsHeaderRow,
-                    Delimiter = sheetData.Delimiter,
-                    TrimOptions = options.TrimValues ? TrimOptions.Trim : TrimOptions.None,
-                    IgnoreBlankLines = options.SkipEmptyRows,
-                    Mode = options.IgnoreQuotes ? CsvMode.NoEscape : CsvMode.RFC4180,
-                };
-
-                using var reader = new StreamReader(sheetData.SourcePath);
-                for (var i = 0; i < options.SkipRowsFromTop; i++) _ = reader.ReadLine();
-
-                using var csvReader = new CsvReader(reader, configuration);
+                using var csvReader = FileHandler.CreateCsvReader(sheetData, options);
                 var rowCounter = 0;
 
                 while (csvReader.Read())
                 {
                     rowCounter++;
 
-                    for (var index = 0; index < csvReader.ColumnCount; index++)
+                    for (var index = 0; index < csvReader.FieldCount; index++)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
 
-                        string rawValue = csvReader.GetField(index);
-                        object typedValue = FileHandler.ParseValue(rawValue, configuration.CultureInfo);
+                        string rawValue = csvReader.GetString(index);
+                        object typedValue = FileHandler.ParseValue(rawValue, CultureInfo.InvariantCulture);
                         worksheet.Cell(rowCounter, index + 1).Value = XLCellValue.FromObject(typedValue);
                     }
                 }

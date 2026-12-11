@@ -151,6 +151,21 @@ public class FunctionalTests : TestBase
         Assert.That(number, Is.EqualTo(25));
     }
 
+    [Test]
+    public void ShouldSupportMultiCharacterDelimiter()
+    {
+        Directory.CreateDirectory(DestinationDirectoryPath);
+        var sourcePath = Path.Combine(DestinationDirectoryPath, "multi.csv");
+        File.WriteAllText(sourcePath, "id||name\n1||John\n");
+        Input.Sheets[0].SourcePath = sourcePath;
+        Input.Sheets[0].Delimiter = "||";
+
+        var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
+
+        Assert.That(result.Success, Is.True, result.Error?.Message);
+        Assert.That(GetCellValue(ResultFilePath, 2, 2), Is.EqualTo("John"));
+    }
+
     [TearDown]
     public void Teardown()
     {
