@@ -1,4 +1,6 @@
+using System;
 using System.IO;
+using System.Text;
 using System.Threading;
 using ClosedXML.Excel;
 using Frends.Excel.CreateFromCsv.Definitions;
@@ -164,6 +166,45 @@ public class FunctionalTests : TestBase
 
         Assert.That(result.Success, Is.True, result.Error?.Message);
         Assert.That(GetCellValue(ResultFilePath, 2, 2), Is.EqualTo("John"));
+    }
+
+    [TestCase("utf8")]
+    [TestCase("utf16")]
+    [TestCase("utf32")]
+    public void ShouldSupportUnicodeDelimiterAndEncoding(string encodingName)
+    {
+        Directory.CreateDirectory(DestinationDirectoryPath);
+        var sourcePath = Path.Combine(DestinationDirectoryPath, "unicode.csv");
+        var csv = "id§name\n1§Ålice\n";
+        var encoding = encodingName switch
+        {
+            "utf8" => new UTF8Encoding(false),
+            "utf16" => Encoding.Unicode,
+            "utf32" => Encoding.UTF32,
+            _ => throw new ArgumentOutOfRangeException(nameof(encodingName)),
+        };
+        File.WriteAllText(sourcePath, csv, encoding);
+        Input.Sheets[0].SourcePath = sourcePath;
+        Input.Sheets[0].Delimiter = "§";
+
+        var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
+
+        Assert.That(result.Success, Is.True, result.Error?.Message);
+        Assert.That(GetCellValue(ResultFilePath, 2, 2), Is.EqualTo("Ålice"));
+    }
+
+    [Test]
+    public void ShouldFailOnMalformedQuotedField()
+    {
+        Directory.CreateDirectory(DestinationDirectoryPath);
+        var sourcePath = Path.Combine(DestinationDirectoryPath, "malformed.csv");
+        File.WriteAllText(sourcePath, "id;name\n1;\"Jo\"hn\n");
+        Input.Sheets[0].SourcePath = sourcePath;
+
+        var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
+
+        Assert.That(result.Success, Is.False);
+        Assert.That(result.Error.Message, Is.Not.Empty);
     }
 
     [TearDown]

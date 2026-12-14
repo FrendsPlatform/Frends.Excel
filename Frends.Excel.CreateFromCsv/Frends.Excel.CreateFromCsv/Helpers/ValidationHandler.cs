@@ -37,7 +37,7 @@ internal static class ValidationHandler
     {
         if (obj == null)
         {
-            errors.Add("Validated object can't be null!");
+            errors.Add($"{path}: Validated object can't be null!");
             return;
         }
 
@@ -45,7 +45,7 @@ internal static class ValidationHandler
 
         List<ValidationResult> results = [];
         Validator.TryValidateObject(obj, new ValidationContext(obj), results, true);
-        errors.AddRange(results.Select(r => r.ErrorMessage));
+        errors.AddRange(results.Select(r => $"{path}: {r.ErrorMessage}"));
 
         if (obj is IEnumerable enumerable)
         {
