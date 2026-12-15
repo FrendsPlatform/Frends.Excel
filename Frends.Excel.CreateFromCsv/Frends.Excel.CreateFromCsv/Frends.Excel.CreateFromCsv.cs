@@ -69,11 +69,11 @@ public static class Excel
                 {
                     rowCounter++;
 
-                    for (var index = 0; index < csvReader.FieldCount; index++)
+                    for (var index = 0; index < csvReader.ColumnCount; index++)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
 
-                        string rawValue = csvReader.GetString(index);
+                        string rawValue = csvReader.GetField(index);
                         object typedValue = FileHandler.ParseValue(rawValue, CultureInfo.InvariantCulture);
                         worksheet.Cell(rowCounter, index + 1).Value = XLCellValue.FromObject(typedValue);
                     }
