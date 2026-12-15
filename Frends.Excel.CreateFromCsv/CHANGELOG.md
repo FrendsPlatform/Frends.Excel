@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## [2.1.0] - 2026-12-15
+
+### Fixed
+- Downgraded CsvHelper from 34.1.0 to 33.1.0 due to maintain compatibility with other tasks.
+
 ## [2.0.0] - 2026-12-11
 
 ### Changed
