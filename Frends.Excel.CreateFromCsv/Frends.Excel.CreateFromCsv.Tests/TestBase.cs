@@ -18,10 +18,16 @@ public abstract class TestBase
 
     protected static Input DefaultInput() => new()
     {
-        SourcePath = Path.Combine(WorkingDirectory, "simple.csv"),
+        Sheets =
+        [
+            new SheetData
+            {
+                SourcePath = Path.Combine(WorkingDirectory, "simple.csv"),
+                SheetName = "data",
+                Delimiter = ";",
+            },
+        ],
         DestinationFileName = ResultFileName,
-        SheetName = "data",
-        Delimiter = ";",
         DestinationDirectory = DestinationDirectoryPath,
     };
 

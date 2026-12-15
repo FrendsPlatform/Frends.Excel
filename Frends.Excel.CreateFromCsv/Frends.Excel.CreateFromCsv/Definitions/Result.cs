@@ -1,4 +1,4 @@
-﻿namespace Frends.Excel.CreateFromCsv.Definitions;
+namespace Frends.Excel.CreateFromCsv.Definitions;
 
 /// <summary>
 /// Result of the task.

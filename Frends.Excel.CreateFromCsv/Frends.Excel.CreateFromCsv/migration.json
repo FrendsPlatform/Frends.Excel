@@ -6,6 +6,11 @@
         "Version": "1.0.0",
         "Description": "",
         "Migration": []
+      },
+      {
+        "Version": "2.0.0",
+        "Description": "Moved SourcePath, SheetName, and Delimiter into the Sheets array. Move these values into the first Sheets entry when upgrading.",
+        "Migration": []
       }
     ]
   }

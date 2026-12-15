@@ -1,4 +1,6 @@
+using System;
 using System.IO;
+using System.Text;
 using System.Threading;
 using ClosedXML.Excel;
 using Frends.Excel.CreateFromCsv.Definitions;
@@ -26,6 +28,29 @@ public class FunctionalTests : TestBase
         Assert.That(result.Success, Is.True);
         Assert.That(File.Exists(ResultFilePath), Is.True, $"File was not created: {ResultFilePath}");
         Assert.That(result.OutputPath, Is.EqualTo(ResultFilePath));
+    }
+
+    [Test]
+    public void ShouldWriteMultipleCsvFilesToSeparateWorksheets()
+    {
+        Input.Sheets =
+        [
+            Input.Sheets[0],
+            new SheetData
+            {
+                SourcePath = Path.Combine(WorkingDirectory, "simple.csv"),
+                SheetName = "second",
+                Delimiter = ";",
+            },
+        ];
+
+        var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
+
+        Assert.That(result.Success, Is.True);
+        using var workbook = new XLWorkbook(ResultFilePath);
+        Assert.That(workbook.Worksheets.Count, Is.EqualTo(2));
+        Assert.That(workbook.Worksheet("data").Cell(2, 1).GetValue<string>(), Is.EqualTo("1"));
+        Assert.That(workbook.Worksheet("second").Cell(2, 1).GetValue<string>(), Is.EqualTo("1"));
     }
 
     [Test]
@@ -79,7 +104,7 @@ public class FunctionalTests : TestBase
     [Test]
     public void ShouldTrimValues()
     {
-        Input.SourcePath = Path.Combine(WorkingDirectory, "values_with_space.csv");
+        Input.Sheets[0].SourcePath = Path.Combine(WorkingDirectory, "values_with_space.csv");
         Options.TrimValues = true;
 
         var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
@@ -92,7 +117,7 @@ public class FunctionalTests : TestBase
     [Test]
     public void ShouldSkipRowsFromTop()
     {
-        Input.SourcePath = Path.Combine(WorkingDirectory, "start_comment.csv");
+        Input.Sheets[0].SourcePath = Path.Combine(WorkingDirectory, "start_comment.csv");
         Options.SkipRowsFromTop = 1;
 
         var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
@@ -105,7 +130,7 @@ public class FunctionalTests : TestBase
     [Test]
     public void ShouldIgnoreQuotes()
     {
-        Input.SourcePath = Path.Combine(WorkingDirectory, "ignored_quotes.csv");
+        Input.Sheets[0].SourcePath = Path.Combine(WorkingDirectory, "ignored_quotes.csv");
         Options.IgnoreQuotes = true;
 
         var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
@@ -126,6 +151,60 @@ public class FunctionalTests : TestBase
         var number = cell.GetValue<double>();
         Assert.That(result.Success, Is.True);
         Assert.That(number, Is.EqualTo(25));
+    }
+
+    [Test]
+    public void ShouldSupportMultiCharacterDelimiter()
+    {
+        Directory.CreateDirectory(DestinationDirectoryPath);
+        var sourcePath = Path.Combine(DestinationDirectoryPath, "multi.csv");
+        File.WriteAllText(sourcePath, "id||name\n1||John\n");
+        Input.Sheets[0].SourcePath = sourcePath;
+        Input.Sheets[0].Delimiter = "||";
+
+        var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
+
+        Assert.That(result.Success, Is.True, result.Error?.Message);
+        Assert.That(GetCellValue(ResultFilePath, 2, 2), Is.EqualTo("John"));
+    }
+
+    [TestCase("utf8")]
+    [TestCase("utf16")]
+    [TestCase("utf32")]
+    public void ShouldSupportUnicodeDelimiterAndEncoding(string encodingName)
+    {
+        Directory.CreateDirectory(DestinationDirectoryPath);
+        var sourcePath = Path.Combine(DestinationDirectoryPath, "unicode.csv");
+        var csv = "id§name\n1§Ålice\n";
+        var encoding = encodingName switch
+        {
+            "utf8" => new UTF8Encoding(false),
+            "utf16" => Encoding.Unicode,
+            "utf32" => Encoding.UTF32,
+            _ => throw new ArgumentOutOfRangeException(nameof(encodingName)),
+        };
+        File.WriteAllText(sourcePath, csv, encoding);
+        Input.Sheets[0].SourcePath = sourcePath;
+        Input.Sheets[0].Delimiter = "§";
+
+        var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
+
+        Assert.That(result.Success, Is.True, result.Error?.Message);
+        Assert.That(GetCellValue(ResultFilePath, 2, 2), Is.EqualTo("Ålice"));
+    }
+
+    [Test]
+    public void ShouldFailOnMalformedQuotedField()
+    {
+        Directory.CreateDirectory(DestinationDirectoryPath);
+        var sourcePath = Path.Combine(DestinationDirectoryPath, "malformed.csv");
+        File.WriteAllText(sourcePath, "id;name\n1;\"Jo\"hn\n");
+        Input.Sheets[0].SourcePath = sourcePath;
+
+        var result = Excel.CreateFromCsv(Input, Options, CancellationToken.None);
+
+        Assert.That(result.Success, Is.False);
+        Assert.That(result.Error.Message, Is.Not.Empty);
     }
 
     [TearDown]
